@@ -16,6 +16,7 @@ export type EventTypeInput = {
 export type GuestInput = {
   name: string
   email: string
+  topic?: string
   comment?: string
 }
 
@@ -101,6 +102,9 @@ export async function createEventType(page: Page, eventType: EventTypeInput) {
 export async function bookSlot(page: Page, guest: GuestInput) {
   await page.getByLabel('Имя').fill(guest.name)
   await page.getByLabel('Email').fill(guest.email)
+  if (guest.topic) {
+    await page.getByLabel('Тема').fill(guest.topic)
+  }
   if (guest.comment) {
     await page.getByLabel('Комментарий').fill(guest.comment)
   }

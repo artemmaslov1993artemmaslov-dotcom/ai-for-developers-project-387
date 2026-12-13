@@ -24,6 +24,7 @@ test('second guest sees the taken slot and refreshed availability', async ({ bro
   const secondGuest: GuestInput = {
     name: `Второй гость ${suffix}`,
     email: `second-${suffix}@example.com`,
+    topic: `Тема второго гостя ${suffix}`,
   }
 
   const firstContext = await browser.newContext()
@@ -65,4 +66,16 @@ test('second guest sees the taken slot and refreshed availability', async ({ bro
   await expect(secondPage.getByLabel('Имя')).toHaveCount(0)
   await expect.poll(() => slotButtons(secondPage).count()).toBe(slotsBeforeBooking - 1)
   await expect(slotButtons(secondPage).first()).toBeVisible()
+
+  // The entered guest data survives the conflict and is ready for another slot.
+  await slotButtons(secondPage).first().click()
+  await expect(secondPage.getByLabel('Имя')).toHaveValue(secondGuest.name)
+  await expect(secondPage.getByLabel('Email')).toHaveValue(secondGuest.email)
+  await expect(secondPage.getByLabel('Тема')).toHaveValue(secondGuest.topic!)
+
+  // The failed attempt left no partial booking behind.
+  await firstPage.goto('/bookings')
+  await expect(firstPage.getByRole('heading', { name: 'Бронирования' })).toBeVisible()
+  await expect(firstPage.getByText(firstGuest.name, { exact: true })).toBeVisible()
+  await expect(firstPage.getByText(secondGuest.name, { exact: true })).toHaveCount(0)
 })
