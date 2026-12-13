@@ -21,6 +21,7 @@ type BookingInput = {
   guestName: string
   guestEmail: string
   guestComment?: string
+  guestTopic?: string
 }
 
 type ValidationResult =
@@ -46,6 +47,7 @@ function validateBooking(body: unknown): ValidationResult {
   const guestName = body.guestName
   const guestEmail = body.guestEmail
   const guestComment = body.guestComment
+  const guestTopic = body.guestTopic
 
   if (
     typeof eventTypeId !== 'string' ||
@@ -88,6 +90,13 @@ function validateBooking(body: unknown): ValidationResult {
     fields.guestComment = 'Комментарий должен содержать не более 1000 символов.'
   }
 
+  if (
+    guestTopic !== undefined &&
+    (typeof guestTopic !== 'string' || Array.from(guestTopic.trim()).length > 200)
+  ) {
+    fields.guestTopic = 'Тема должна содержать не более 200 символов.'
+  }
+
   if (Object.keys(fields).length > 0) {
     return { ok: false, fields }
   }
@@ -100,6 +109,7 @@ function validateBooking(body: unknown): ValidationResult {
       guestName: (guestName as string).trim(),
       guestEmail: (guestEmail as string).trim(),
       guestComment: (guestComment as string | undefined)?.trim() || undefined,
+      guestTopic: (guestTopic as string | undefined)?.trim() || undefined,
     },
   }
 }
@@ -113,6 +123,7 @@ function toBooking(row: BookingRow, eventType: EventTypeRow) {
     guestName: row.guest_name,
     guestEmail: row.guest_email,
     ...(row.guest_comment === null ? {} : { guestComment: row.guest_comment }),
+    ...(row.guest_topic === null ? {} : { guestTopic: row.guest_topic }),
     createdAt: row.created_at.toISOString(),
   }
 }
@@ -145,7 +156,8 @@ export function registerBookingRoutes(
       return reply.status(400).send(validationError(validation.fields))
     }
 
-    const { eventTypeId, startAt, guestName, guestEmail, guestComment } = validation.data
+    const { eventTypeId, startAt, guestName, guestEmail, guestComment, guestTopic } =
+      validation.data
 
     const eventType = await repository.findOwnerEventType(eventTypeId)
 
@@ -179,6 +191,7 @@ export function registerBookingRoutes(
         guestName,
         guestEmail,
         guestComment: guestComment ?? null,
+        guestTopic: guestTopic ?? null,
         createdAt: now,
       })
 

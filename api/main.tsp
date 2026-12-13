@@ -59,6 +59,7 @@ model Booking {
   guestName: string;
   guestEmail: string;
   guestComment?: string;
+  guestTopic?: string;
   createdAt: utcDateTime;
 }
 
@@ -72,6 +73,7 @@ model CreateBookingRequest {
   guestName: string;
   guestEmail: string;
   guestComment?: string;
+  guestTopic?: string;
 }
 
 model ApiError {

@@ -19,6 +19,7 @@ type Booking = {
   guestName: string
   guestEmail: string
   guestComment?: string
+  guestTopic?: string
   createdAt: string
 }
 type UpcomingBody = { items: Booking[] }
@@ -50,13 +51,14 @@ describe('upcoming bookings HTTP API', () => {
     guestName: string
     guestEmail: string
     guestComment?: string
+    guestTopic?: string
     createdAt?: string
   }) {
     const result = await pool.query<{ id: string }>(
       `
         INSERT INTO bookings
-          (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_comment, created_at)
-        VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+          (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_comment, guest_topic, created_at)
+        VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING id
       `,
       [
@@ -66,6 +68,7 @@ describe('upcoming bookings HTTP API', () => {
         input.guestName,
         input.guestEmail,
         input.guestComment ?? null,
+        input.guestTopic ?? null,
         input.createdAt ?? NOW,
       ],
     )
@@ -198,6 +201,33 @@ describe('upcoming bookings HTTP API', () => {
     for (const item of body.items) {
       expect(item.id).toMatch(UUID_PATTERN)
     }
+  })
+
+  it('includes the topic and omits it for bookings without one', async () => {
+    await testApp.createEventType('team-call', 30)
+    const withTopic = await insertBooking({
+      eventTypeId: 'team-call',
+      startAt: '2026-06-01T08:30:00.000Z',
+      endAt: '2026-06-01T09:00:00.000Z',
+      guestName: 'Анна',
+      guestEmail: 'anna@example.com',
+      guestTopic: 'Обсуждение агентской разработки',
+    })
+    const withoutTopic = await insertBooking({
+      eventTypeId: 'team-call',
+      startAt: '2026-06-01T09:30:00.000Z',
+      endAt: '2026-06-01T10:00:00.000Z',
+      guestName: 'Борис',
+      guestEmail: 'boris@example.com',
+    })
+
+    const { response, body } = await getUpcoming()
+
+    expect(response.status).toBe(200)
+    expect(body.items.map((item) => item.id)).toEqual([withTopic, withoutTopic])
+    expect(body.items[0].guestTopic).toBe('Обсуждение агентской разработки')
+    expect(body.items[0]).not.toHaveProperty('guestComment')
+    expect(body.items[1]).not.toHaveProperty('guestTopic')
   })
 
   it('runs the full event type to booking flow over HTTP', async () => {

@@ -22,6 +22,7 @@ export type BookingRow = BookingIntervalRow & {
   guest_name: string
   guest_email: string
   guest_comment: string | null
+  guest_topic: string | null
   created_at: Date
 }
 
@@ -50,6 +51,7 @@ export type NewBooking = {
   guestName: string
   guestEmail: string
   guestComment: string | null
+  guestTopic: string | null
   createdAt: Date
 }
 

@@ -122,6 +122,7 @@ export class InMemoryRepository implements CalendarRepository {
       guest_name: input.guestName,
       guest_email: input.guestEmail,
       guest_comment: input.guestComment,
+      guest_topic: input.guestTopic,
       created_at: new Date(input.createdAt),
     }
 
@@ -134,6 +135,7 @@ export class InMemoryRepository implements CalendarRepository {
       guest_name: booking.guest_name,
       guest_email: booking.guest_email,
       guest_comment: booking.guest_comment,
+      guest_topic: booking.guest_topic,
       created_at: new Date(booking.created_at),
     }
   }
@@ -162,6 +164,7 @@ export class InMemoryRepository implements CalendarRepository {
         guest_name: booking.guest_name,
         guest_email: booking.guest_email,
         guest_comment: booking.guest_comment,
+        guest_topic: booking.guest_topic,
         created_at: new Date(booking.created_at),
         event_type_id: eventType.id,
         event_type_title: eventType.title,

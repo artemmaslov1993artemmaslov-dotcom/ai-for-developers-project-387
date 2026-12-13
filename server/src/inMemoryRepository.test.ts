@@ -83,6 +83,31 @@ describe('in-memory calendar storage', () => {
     await app.close()
   })
 
+  it('stores and returns the optional topic without a database', async () => {
+    const { app } = startApp()
+    await createEventType(app)
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      headers: { 'content-type': 'application/json' },
+      payload: {
+        eventTypeId: 'team-call',
+        startAt: '2026-06-01T07:00:00.000Z',
+        guestName: 'Анна',
+        guestEmail: 'anna@example.com',
+        guestTopic: '  Обсуждение агентской разработки  ',
+      },
+    })
+    expect(created.statusCode).toBe(201)
+    expect(created.json().guestTopic).toBe('Обсуждение агентской разработки')
+
+    const upcoming = await app.inject({ method: 'GET', url: '/api/bookings/upcoming' })
+    expect(upcoming.json().items[0].guestTopic).toBe('Обсуждение агентской разработки')
+
+    await app.close()
+  })
+
   it('starts empty again after a restart', async () => {
     const { app } = startApp()
     await createEventType(app)
