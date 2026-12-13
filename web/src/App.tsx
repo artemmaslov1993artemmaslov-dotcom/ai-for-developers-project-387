@@ -77,7 +77,7 @@ function formatInstantDate(instant: string, timeZone: string) {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
 
-function validateGuestForm(name: string, email: string, comment: string) {
+function validateGuestForm(name: string, email: string, topic: string, comment: string) {
   const errors: Record<string, string> = {}
 
   if (name.trim().length < 1 || name.trim().length > 100) {
@@ -85,6 +85,9 @@ function validateGuestForm(name: string, email: string, comment: string) {
   }
   if (email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
     errors.guestEmail = 'Укажите корректный email.'
+  }
+  if (topic.trim().length > 200) {
+    errors.guestTopic = 'Тема должна содержать не более 200 символов.'
   }
   if (comment.trim().length > 1000) {
     errors.guestComment = 'Комментарий должен содержать не более 1000 символов.'
@@ -380,6 +383,7 @@ function GuestEventPageContent({ eventTypeId }: { eventTypeId: string }) {
   const [selectedSlot, setSelectedSlot] = useState<AvailabilitySlot | null>(null)
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [guestTopic, setGuestTopic] = useState('')
   const [guestComment, setGuestComment] = useState('')
   const [guestErrors, setGuestErrors] = useState<Record<string, string>>({})
   const [bookingError, setBookingError] = useState<string | null>(null)
@@ -462,7 +466,7 @@ function GuestEventPageContent({ eventTypeId }: { eventTypeId: string }) {
       return
     }
 
-    const validationErrors = validateGuestForm(guestName, guestEmail, guestComment)
+    const validationErrors = validateGuestForm(guestName, guestEmail, guestTopic, guestComment)
     if (Object.keys(validationErrors).length > 0) {
       setGuestErrors(validationErrors)
       setBookingError(null)
@@ -479,6 +483,7 @@ function GuestEventPageContent({ eventTypeId }: { eventTypeId: string }) {
         startAt: selectedSlot.startAt,
         guestName: guestName.trim(),
         guestEmail: guestEmail.trim(),
+        guestTopic: guestTopic.trim() || undefined,
         guestComment: guestComment.trim() || undefined,
       })
 
@@ -524,6 +529,7 @@ function GuestEventPageContent({ eventTypeId }: { eventTypeId: string }) {
     setSelectedSlot(null)
     setGuestName('')
     setGuestEmail('')
+    setGuestTopic('')
     setGuestComment('')
     setGuestErrors({})
     setBookingError(null)
@@ -577,6 +583,10 @@ function GuestEventPageContent({ eventTypeId }: { eventTypeId: string }) {
           <Text>
             {`${formatInstantDate(booking.startAt, timeZone)}, ${formatSlot(booking, timeZone)} (${timeZone})`}
           </Text>
+          <Text>{`Имя: ${booking.guestName}`}</Text>
+          <Text>{`Email: ${booking.guestEmail}`}</Text>
+          {booking.guestTopic && <Text>{`Тема: ${booking.guestTopic}`}</Text>}
+          {booking.guestComment && <Text>{`Комментарий: ${booking.guestComment}`}</Text>}
           <Button onClick={startOver}>Выбрать другое время</Button>
         </Stack>
       </Container>
@@ -669,6 +679,13 @@ function GuestEventPageContent({ eventTypeId }: { eventTypeId: string }) {
                 onChange={(event) => setGuestEmail(event.currentTarget.value)}
                 required
               />
+              <TextInput
+                label="Тема"
+                value={guestTopic}
+                error={guestErrors.guestTopic}
+                disabled={bookingPending}
+                onChange={(event) => setGuestTopic(event.currentTarget.value)}
+              />
               <Textarea
                 label="Комментарий"
                 value={guestComment}
@@ -751,6 +768,7 @@ function BookingsPage() {
                 </Text>
                 <Text>{booking.guestName}</Text>
                 <Text>{booking.guestEmail}</Text>
+                {booking.guestTopic && <Text>{`Тема: ${booking.guestTopic}`}</Text>}
                 {booking.guestComment && <Text>{booking.guestComment}</Text>}
               </Stack>
             </Card>

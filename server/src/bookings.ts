@@ -20,6 +20,7 @@ type BookingInput = {
   startAt: Date
   guestName: string
   guestEmail: string
+  guestTopic?: string
   guestComment?: string
 }
 
@@ -45,6 +46,7 @@ function validateBooking(body: unknown): ValidationResult {
   const startAt = body.startAt
   const guestName = body.guestName
   const guestEmail = body.guestEmail
+  const guestTopic = body.guestTopic
   const guestComment = body.guestComment
 
   if (
@@ -82,6 +84,13 @@ function validateBooking(body: unknown): ValidationResult {
   }
 
   if (
+    guestTopic !== undefined &&
+    (typeof guestTopic !== 'string' || guestTopic.trim().length > 200)
+  ) {
+    fields.guestTopic = 'Тема должна содержать не более 200 символов.'
+  }
+
+  if (
     guestComment !== undefined &&
     (typeof guestComment !== 'string' || guestComment.trim().length > 1000)
   ) {
@@ -99,6 +108,7 @@ function validateBooking(body: unknown): ValidationResult {
       startAt: new Date(startAt as string),
       guestName: (guestName as string).trim(),
       guestEmail: (guestEmail as string).trim(),
+      guestTopic: (guestTopic as string | undefined)?.trim() || undefined,
       guestComment: (guestComment as string | undefined)?.trim() || undefined,
     },
   }
@@ -112,6 +122,7 @@ function toBooking(row: BookingRow, eventType: EventTypeRow) {
     endAt: row.end_at.toISOString(),
     guestName: row.guest_name,
     guestEmail: row.guest_email,
+    ...(row.guest_topic === null ? {} : { guestTopic: row.guest_topic }),
     ...(row.guest_comment === null ? {} : { guestComment: row.guest_comment }),
     createdAt: row.created_at.toISOString(),
   }
@@ -145,7 +156,8 @@ export function registerBookingRoutes(
       return reply.status(400).send(validationError(validation.fields))
     }
 
-    const { eventTypeId, startAt, guestName, guestEmail, guestComment } = validation.data
+    const { eventTypeId, startAt, guestName, guestEmail, guestTopic, guestComment } =
+      validation.data
 
     const eventType = await repository.findOwnerEventType(eventTypeId)
 
@@ -178,6 +190,7 @@ export function registerBookingRoutes(
         endAt: new Date(slot.endAt),
         guestName,
         guestEmail,
+        guestTopic: guestTopic ?? null,
         guestComment: guestComment ?? null,
         createdAt: now,
       })

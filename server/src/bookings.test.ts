@@ -12,6 +12,7 @@ type Booking = {
   endAt: string
   guestName: string
   guestEmail: string
+  guestTopic?: string
   guestComment?: string
   createdAt: string
 }
@@ -62,6 +63,7 @@ describe('booking creation HTTP API', () => {
       validBooking({
         guestName: '  Анна  ',
         guestEmail: ' anna@example.com ',
+        guestTopic: '  Обсуждение агентской разработки  ',
         guestComment: '  Обсудим проект.  ',
       }),
     )
@@ -80,6 +82,7 @@ describe('booking creation HTTP API', () => {
       endAt: '2026-06-01T07:30:00.000Z',
       guestName: 'Анна',
       guestEmail: 'anna@example.com',
+      guestTopic: 'Обсуждение агентской разработки',
       guestComment: 'Обсудим проект.',
       createdAt: NOW,
     })
@@ -91,10 +94,11 @@ describe('booking creation HTTP API', () => {
       end_at: Date
       guest_name: string
       guest_email: string
+      guest_topic: string | null
       guest_comment: string | null
       created_at: Date
     }>(
-      'SELECT id, event_type_id, start_at, end_at, guest_name, guest_email, guest_comment, created_at FROM bookings',
+      'SELECT id, event_type_id, start_at, end_at, guest_name, guest_email, guest_topic, guest_comment, created_at FROM bookings',
     )
 
     expect(stored.rows).toEqual([
@@ -105,10 +109,25 @@ describe('booking creation HTTP API', () => {
         end_at: new Date('2026-06-01T07:30:00.000Z'),
         guest_name: 'Анна',
         guest_email: 'anna@example.com',
+        guest_topic: 'Обсуждение агентской разработки',
         guest_comment: 'Обсудим проект.',
         created_at: new Date(NOW),
       },
     ])
+  })
+
+  it('stores a blank topic as absent', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    const { response, body } = await postBooking(validBooking({ guestTopic: '   ' }))
+
+    expect(response.status).toBe(201)
+    expect(body).not.toHaveProperty('guestTopic')
+
+    const stored = await pool.query<{ guest_topic: string | null }>(
+      'SELECT guest_topic FROM bookings',
+    )
+    expect(stored.rows).toEqual([{ guest_topic: null }])
   })
 
   it('stores a blank comment as absent', async () => {
@@ -148,6 +167,8 @@ describe('booking creation HTTP API', () => {
       'guestEmail',
     ],
     ['an email without a local part', { guestEmail: '@example.com' }, 'guestEmail'],
+    ['a topic longer than 200 characters', { guestTopic: 't'.repeat(201) }, 'guestTopic'],
+    ['a topic of the wrong type', { guestTopic: 42 }, 'guestTopic'],
     ['a comment longer than 1000 characters', { guestComment: 'c'.repeat(1001) }, 'guestComment'],
     ['a comment of the wrong type', { guestComment: 42 }, 'guestComment'],
     ['an event type id with uppercase letters', { eventTypeId: 'Team-call' }, 'eventTypeId'],
@@ -180,7 +201,11 @@ describe('booking creation HTTP API', () => {
     const localPart = 'a'.repeat(254 - '@example.com'.length)
 
     const { response } = await postBooking(
-      validBooking({ guestEmail: `${localPart}@example.com`, guestComment: 'c'.repeat(1000) }),
+      validBooking({
+        guestEmail: `${localPart}@example.com`,
+        guestTopic: 't'.repeat(200),
+        guestComment: 'c'.repeat(1000),
+      }),
     )
 
     expect(response.status).toBe(201)

@@ -112,9 +112,9 @@ export class PostgresRepository implements CalendarRepository {
       const result = await this.pool.query<BookingRow>(
         `
           INSERT INTO bookings
-            (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_comment, created_at)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-          RETURNING id, start_at, end_at, guest_name, guest_email, guest_comment, created_at
+            (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_topic, guest_comment, created_at)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          RETURNING id, start_at, end_at, guest_name, guest_email, guest_topic, guest_comment, created_at
         `,
         [
           input.ownerId,
@@ -123,6 +123,7 @@ export class PostgresRepository implements CalendarRepository {
           input.endAt.toISOString(),
           input.guestName,
           input.guestEmail,
+          input.guestTopic,
           input.guestComment,
           input.createdAt.toISOString(),
         ],
@@ -147,6 +148,7 @@ export class PostgresRepository implements CalendarRepository {
           b.end_at,
           b.guest_name,
           b.guest_email,
+          b.guest_topic,
           b.guest_comment,
           b.created_at,
           e.id AS event_type_id,

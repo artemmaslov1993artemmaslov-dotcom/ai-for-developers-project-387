@@ -58,6 +58,8 @@ model Booking {
   endAt: utcDateTime;
   guestName: string;
   guestEmail: string;
+  @doc("Тема разговора, которую Гость указывает при записи.")
+  guestTopic?: string;
   guestComment?: string;
   createdAt: utcDateTime;
 }
@@ -71,6 +73,8 @@ model CreateBookingRequest {
   startAt: utcDateTime;
   guestName: string;
   guestEmail: string;
+  @doc("Тема разговора, необязательна; не более 200 символов.")
+  guestTopic?: string;
   guestComment?: string;
 }
 

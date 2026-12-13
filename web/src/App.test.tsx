@@ -599,6 +599,7 @@ function bookingBody(overrides: Record<string, unknown> = {}) {
     endAt: '2026-06-01T07:30:00.000Z',
     guestName: 'Анна',
     guestEmail: 'anna@example.com',
+    guestTopic: 'Обсуждение агентской разработки',
     guestComment: 'Обсудим проект.',
     createdAt: '2026-06-01T06:35:00.000Z',
     ...overrides,
@@ -628,6 +629,7 @@ describe('upcoming bookings', () => {
             id: '0f8fad5b-d9cb-469f-a165-70867728950e',
             guestName: 'Анна',
             guestEmail: 'anna@example.com',
+            guestTopic: 'Обсуждение агентской разработки',
             guestComment: 'Обсудим проект.',
           }),
           bookingBody({
@@ -642,6 +644,7 @@ describe('upcoming bookings', () => {
             endAt: '2026-06-01T10:30:00.000Z',
             guestName: 'Борис',
             guestEmail: 'boris@example.com',
+            guestTopic: undefined,
             guestComment: undefined,
           }),
         ],
@@ -658,6 +661,7 @@ describe('upcoming bookings', () => {
     expect(screen.getByText('1 июня 2026 г., 12:30–13:30 (Europe/Moscow)')).toBeTruthy()
     expect(screen.getByText('Анна')).toBeTruthy()
     expect(screen.getByText('anna@example.com')).toBeTruthy()
+    expect(screen.getByText('Тема: Обсуждение агентской разработки')).toBeTruthy()
     expect(screen.getByText('Обсудим проект.')).toBeTruthy()
     expect(screen.getByText('Борис')).toBeTruthy()
     expect(screen.getByText('boris@example.com')).toBeTruthy()
@@ -801,6 +805,7 @@ describe('full booking scenario', () => {
           startAt: string
           guestName: string
           guestEmail: string
+          guestTopic?: string
           guestComment?: string
         }
         const booking = {
@@ -810,6 +815,7 @@ describe('full booking scenario', () => {
           endAt: '2026-06-01T07:30:00.000Z',
           guestName: body.guestName,
           guestEmail: body.guestEmail,
+          guestTopic: body.guestTopic,
           guestComment: body.guestComment,
           createdAt: now,
         }
@@ -847,6 +853,7 @@ describe('full booking scenario', () => {
 
     await user.type(screen.getByLabelText(/^Имя/), 'Анна')
     await user.type(screen.getByLabelText(/^Email/), 'anna@example.com')
+    await user.type(screen.getByLabelText(/^Тема/), 'Обсуждение агентской разработки')
     await user.type(screen.getByLabelText(/^Комментарий/), 'Обсудим проект.')
     await user.click(screen.getByRole('button', { name: 'Подтвердить бронирование' }))
     expect(await screen.findByRole('heading', { name: 'Бронирование создано' })).toBeTruthy()
@@ -858,6 +865,7 @@ describe('full booking scenario', () => {
     expect(screen.getByText('1 июня 2026 г., 10:00–10:30 (Europe/Moscow)')).toBeTruthy()
     expect(screen.getByText('Анна')).toBeTruthy()
     expect(screen.getByText('anna@example.com')).toBeTruthy()
+    expect(screen.getByText('Тема: Обсуждение агентской разработки')).toBeTruthy()
     expect(screen.getByText('Обсудим проект.')).toBeTruthy()
   })
 })
@@ -886,10 +894,12 @@ describe('guest booking', () => {
 
     expect(screen.getByLabelText(/^Имя/)).toBeTruthy()
     expect(screen.getByLabelText(/^Email/)).toBeTruthy()
+    expect(screen.getByLabelText(/^Тема/)).toBeTruthy()
     expect(screen.getByLabelText(/^Комментарий/)).toBeTruthy()
 
     await user.type(screen.getByLabelText(/^Имя/), '  Анна  ')
     await user.type(screen.getByLabelText(/^Email/), ' anna@example.com ')
+    await user.type(screen.getByLabelText(/^Тема/), '  Обсуждение агентской разработки  ')
     await user.type(screen.getByLabelText(/^Комментарий/), '  Обсудим проект.  ')
 
     const submit = screen.getByRole('button', {
@@ -912,6 +922,7 @@ describe('guest booking', () => {
       startAt: '2026-06-01T07:00:00.000Z',
       guestName: 'Анна',
       guestEmail: 'anna@example.com',
+      guestTopic: 'Обсуждение агентской разработки',
       guestComment: 'Обсудим проект.',
     })
 
@@ -920,6 +931,10 @@ describe('guest booking', () => {
     expect(await screen.findByRole('heading', { name: 'Бронирование создано' })).toBeTruthy()
     expect(screen.getByText('1 июня 2026 г., 10:00–10:30 (Europe/Moscow)')).toBeTruthy()
     expect(screen.getAllByText('Командный звонок').length).toBeGreaterThan(0)
+    expect(screen.getByText('Имя: Анна')).toBeTruthy()
+    expect(screen.getByText('Email: anna@example.com')).toBeTruthy()
+    expect(screen.getByText('Тема: Обсуждение агентской разработки')).toBeTruthy()
+    expect(screen.getByText('Комментарий: Обсудим проект.')).toBeTruthy()
     expect(screen.queryByLabelText(/^Имя/)).toBeNull()
   })
 
@@ -975,10 +990,12 @@ describe('guest booking', () => {
     renderApp('/events/team-call')
 
     await chooseFirstSlot(user)
+    await user.type(screen.getByLabelText(/^Тема/), 'т'.repeat(201))
     await user.click(screen.getByRole('button', { name: 'Подтвердить бронирование' }))
 
     expect(await screen.findByText('Имя должно содержать от 1 до 100 символов.')).toBeTruthy()
     expect(screen.getByText('Укажите корректный email.')).toBeTruthy()
+    expect(screen.getByText('Тема должна содержать не более 200 символов.')).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
@@ -1003,12 +1020,16 @@ describe('guest booking', () => {
     await chooseFirstSlot(user)
     await user.type(screen.getByLabelText(/^Имя/), 'Анна')
     await user.type(screen.getByLabelText(/^Email/), 'anna@example.com')
+    await user.type(screen.getByLabelText(/^Тема/), 'Обсуждение агентской разработки')
     await user.type(screen.getByLabelText(/^Комментарий/), 'Обсудим проект.')
     await user.click(screen.getByRole('button', { name: 'Подтвердить бронирование' }))
 
     expect(await screen.findByText('Этот email уже нельзя использовать.')).toBeTruthy()
     expect((screen.getByLabelText(/^Имя/) as HTMLInputElement).value).toBe('Анна')
     expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe('anna@example.com')
+    expect((screen.getByLabelText(/^Тема/) as HTMLInputElement).value).toBe(
+      'Обсуждение агентской разработки',
+    )
     expect((screen.getByLabelText(/^Комментарий/) as HTMLTextAreaElement).value).toBe(
       'Обсудим проект.',
     )

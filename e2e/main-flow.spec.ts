@@ -21,6 +21,7 @@ test('owner creates an event type and a guest books a free slot', async ({ page 
   const guest = {
     name: `Гость ${suffix}`,
     email: `guest-${suffix}@example.com`,
+    topic: `Тема ${suffix}`,
     comment: `Комментарий ${suffix}`,
   } satisfies GuestInput
 
@@ -49,6 +50,10 @@ test('owner creates an event type and a guest books a free slot', async ({ page 
   await expect(confirmation).toContainText(slotStart)
   await expect(confirmation).toContainText(slotEnd)
   await expect(page.getByText(eventType.title, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Имя: ${guest.name}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Email: ${guest.email}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Тема: ${guest.topic}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Комментарий: ${guest.comment}`, { exact: true })).toBeVisible()
 
   await page.goto('/bookings')
   await expect(page.getByRole('heading', { name: 'Бронирования' })).toBeVisible()
@@ -56,5 +61,6 @@ test('owner creates an event type and a guest books a free slot', async ({ page 
   await expect(page.getByText(`${bookingDate}, ${slotLabel} (${OWNER_TIME_ZONE})`)).toBeVisible()
   await expect(page.getByText(guest.name, { exact: true })).toBeVisible()
   await expect(page.getByText(guest.email, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Тема: ${guest.topic}`, { exact: true })).toBeVisible()
   await expect(page.getByText(guest.comment, { exact: true })).toBeVisible()
 })

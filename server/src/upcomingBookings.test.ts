@@ -18,6 +18,7 @@ type Booking = {
   endAt: string
   guestName: string
   guestEmail: string
+  guestTopic?: string
   guestComment?: string
   createdAt: string
 }
@@ -49,14 +50,15 @@ describe('upcoming bookings HTTP API', () => {
     endAt: string
     guestName: string
     guestEmail: string
+    guestTopic?: string
     guestComment?: string
     createdAt?: string
   }) {
     const result = await pool.query<{ id: string }>(
       `
         INSERT INTO bookings
-          (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_comment, created_at)
-        VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+          (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_topic, guest_comment, created_at)
+        VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING id
       `,
       [
@@ -65,6 +67,7 @@ describe('upcoming bookings HTTP API', () => {
         input.endAt,
         input.guestName,
         input.guestEmail,
+        input.guestTopic ?? null,
         input.guestComment ?? null,
         input.createdAt ?? NOW,
       ],
@@ -143,7 +146,7 @@ describe('upcoming bookings HTTP API', () => {
     expect(body.items.map((item) => item.eventType.id)).toEqual(['long-call', 'short-call'])
   })
 
-  it('returns nested event type data, guest contacts and the optional comment', async () => {
+  it('returns nested event type data, guest contacts and the optional topic and comment', async () => {
     await testApp.createEventType('team-call', 30)
     const withComment = await insertBooking({
       eventTypeId: 'team-call',
@@ -151,6 +154,7 @@ describe('upcoming bookings HTTP API', () => {
       endAt: '2026-06-01T09:00:00.000Z',
       guestName: 'Анна',
       guestEmail: 'anna@example.com',
+      guestTopic: 'Обсуждение агентской разработки',
       guestComment: 'Обсудим проект.',
     })
     const withoutComment = await insertBooking({
@@ -177,6 +181,7 @@ describe('upcoming bookings HTTP API', () => {
         endAt: '2026-06-01T09:00:00.000Z',
         guestName: 'Анна',
         guestEmail: 'anna@example.com',
+        guestTopic: 'Обсуждение агентской разработки',
         guestComment: 'Обсудим проект.',
         createdAt: NOW,
       },
@@ -229,6 +234,7 @@ describe('upcoming bookings HTTP API', () => {
         startAt: slot.startAt,
         guestName: 'Анна',
         guestEmail: 'anna@example.com',
+        guestTopic: 'Обсуждение агентской разработки',
         guestComment: 'Обсудим проект.',
       }),
     })
