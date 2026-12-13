@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test'
+import {
+  OWNER_TIME_ZONE,
+  bookSlot,
+  createEventType,
+  dateWithoutWeekday,
+  selectDayWithSlots,
+  slotButtons,
+  uniqueSuffix,
+  waitForAvailability,
+} from './helpers'
+import type { EventTypeInput, GuestInput } from './helpers'
+
+test('owner creates an event type and a guest books a free slot', async ({ page }) => {
+  const suffix = uniqueSuffix()
+  const eventType: EventTypeInput = {
+    title: `E2E звонок ${suffix}`,
+    description: 'Основной сценарий',
+    durationMinutes: 30,
+  }
+  const guest = {
+    name: `Гость ${suffix}`,
+    email: `guest-${suffix}@example.com`,
+    comment: `Комментарий ${suffix}`,
+  } satisfies GuestInput
+
+  const { id } = await createEventType(page, eventType)
+
+  await page.getByRole('link', { name: `/events/${id}` }).click()
+  await expect(page.getByRole('heading', { name: eventType.title })).toBeVisible()
+  await expect(page.getByText(`Часовой пояс: ${OWNER_TIME_ZONE}`)).toBeVisible()
+  await waitForAvailability(page)
+
+  const { dateLabel } = await selectDayWithSlots(page, 1)
+  const slot = slotButtons(page).first()
+  const slotLabel = (await slot.innerText()).trim()
+  await slot.click()
+
+  await bookSlot(page, guest)
+
+  await expect(page.getByRole('heading', { name: 'Бронирование создано' })).toBeVisible()
+
+  const bookingDate = dateWithoutWeekday(dateLabel)
+  const [slotStart, slotEnd] = slotLabel.split('–')
+  const confirmation = page.getByText(`${bookingDate}, ${slotLabel} (${OWNER_TIME_ZONE})`, {
+    exact: true,
+  })
+  await expect(confirmation).toBeVisible()
+  await expect(confirmation).toContainText(slotStart)
+  await expect(confirmation).toContainText(slotEnd)
+  await expect(page.getByText(eventType.title, { exact: true })).toBeVisible()
+
+  await page.goto('/bookings')
+  await expect(page.getByRole('heading', { name: 'Бронирования' })).toBeVisible()
+  await expect(page.getByText(eventType.title, { exact: true })).toBeVisible()
+  await expect(page.getByText(`${bookingDate}, ${slotLabel} (${OWNER_TIME_ZONE})`)).toBeVisible()
+  await expect(page.getByText(guest.name, { exact: true })).toBeVisible()
+  await expect(page.getByText(guest.email, { exact: true })).toBeVisible()
+  await expect(page.getByText(guest.comment, { exact: true })).toBeVisible()
+})
