@@ -13,6 +13,7 @@ type Booking = {
   guestName: string
   guestEmail: string
   guestComment?: string
+  guestTopic?: string
   createdAt: string
 }
 type ErrorBody = { error: { code: string; message: string; fields?: Record<string, string> } }
@@ -125,6 +126,80 @@ describe('booking creation HTTP API', () => {
     expect(stored.rows).toEqual([{ guest_comment: null }])
   })
 
+  it('stores a trimmed topic and returns it with the booking', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    const { response, body } = await postBooking(
+      validBooking({ guestTopic: '  Обсуждение агентской разработки  ' }),
+    )
+
+    expect(response.status).toBe(201)
+    expect(body.guestTopic).toBe('Обсуждение агентской разработки')
+    expect(body).not.toHaveProperty('guestComment')
+
+    const stored = await pool.query<{ guest_topic: string | null }>(
+      'SELECT guest_topic FROM bookings',
+    )
+    expect(stored.rows).toEqual([{ guest_topic: 'Обсуждение агентской разработки' }])
+  })
+
+  it('stores a blank topic as absent', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    const { response, body } = await postBooking(validBooking({ guestTopic: '   ' }))
+
+    expect(response.status).toBe(201)
+    expect(body).not.toHaveProperty('guestTopic')
+
+    const stored = await pool.query<{ guest_topic: string | null }>(
+      'SELECT guest_topic FROM bookings',
+    )
+    expect(stored.rows).toEqual([{ guest_topic: null }])
+  })
+
+  it('accepts a 200-character topic and rejects a 201-character one', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    const accepted = await postBooking(validBooking({ guestTopic: `  ${'t'.repeat(200)}  ` }))
+
+    expect(accepted.response.status).toBe(201)
+    expect(accepted.body.guestTopic).toBe('t'.repeat(200))
+
+    const rejected = await postBooking(validBooking({ guestTopic: 't'.repeat(201) }))
+
+    expect(rejected.response.status).toBe(400)
+    expect(rejected.body.error.fields).toEqual({ guestTopic: expect.any(String) })
+  })
+
+  it('keeps the topic and comment limits independent', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    const { response, body } = await postBooking(
+      validBooking({ guestTopic: 't'.repeat(200), guestComment: 'c'.repeat(1000) }),
+    )
+
+    expect(response.status).toBe(201)
+    expect(body.guestTopic).toBe('t'.repeat(200))
+    expect(body.guestComment).toBe('c'.repeat(1000))
+  })
+
+  it('does not store a topic when the slot is unavailable', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    expect((await postBooking(validBooking())).response.status).toBe(201)
+
+    const { response } = await postBooking(
+      validBooking({ guestTopic: 'Не должно сохраниться', guestEmail: 'boris@example.com' }),
+    )
+
+    expect(response.status).toBe(409)
+
+    const stored = await pool.query<{ guest_topic: string | null }>(
+      'SELECT guest_topic FROM bookings',
+    )
+    expect(stored.rows).toEqual([{ guest_topic: null }])
+  })
+
   it.each([
     ['an empty guest name', { guestName: '   ' }, 'guestName'],
     ['a guest name longer than 100 characters', { guestName: 'a'.repeat(101) }, 'guestName'],
@@ -150,6 +225,8 @@ describe('booking creation HTTP API', () => {
     ['an email without a local part', { guestEmail: '@example.com' }, 'guestEmail'],
     ['a comment longer than 1000 characters', { guestComment: 'c'.repeat(1001) }, 'guestComment'],
     ['a comment of the wrong type', { guestComment: 42 }, 'guestComment'],
+    ['a topic longer than 200 characters', { guestTopic: 't'.repeat(201) }, 'guestTopic'],
+    ['a topic of the wrong type', { guestTopic: 42 }, 'guestTopic'],
     ['an event type id with uppercase letters', { eventTypeId: 'Team-call' }, 'eventTypeId'],
     ['the reserved event type id', { eventTypeId: 'new' }, 'eventTypeId'],
     ['a start without an explicit offset', { startAt: '2026-06-01T07:00:00' }, 'startAt'],
@@ -474,5 +551,25 @@ describe('booking creation HTTP API', () => {
     } finally {
       await pool.query('ALTER TABLE bookings_unavailable RENAME TO bookings')
     }
+  })
+
+  it('rejects an invalid topic at the database schema level', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    async function insertWithTopic(guestTopic: string | null) {
+      return pool.query(
+        `
+          INSERT INTO bookings
+            (owner_id, event_type_id, start_at, end_at, guest_name, guest_email, guest_topic, created_at)
+          VALUES (1, 'team-call', $1, $2, 'Анна', 'anna@example.com', $3, $4)
+        `,
+        ['2026-06-01T07:00:00.000Z', '2026-06-01T07:30:00.000Z', guestTopic, NOW],
+      )
+    }
+
+    await expect(insertWithTopic('')).rejects.toThrow()
+    await expect(insertWithTopic(' Тема ')).rejects.toThrow()
+    await expect(insertWithTopic('t'.repeat(201))).rejects.toThrow()
+    await expect(insertWithTopic(null)).resolves.toBeDefined()
   })
 })
