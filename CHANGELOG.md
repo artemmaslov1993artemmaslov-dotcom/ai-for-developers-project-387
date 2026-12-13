@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.3.0...call-calendar-v0.4.0) (2026-12-13)
+
+
+### Features
+
+* **agent:** добавить авторевью PR и лимит запусков ([c2de891](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/c2de8917f0f936ccdde85178f080b630bc2e663b))
+* **agent:** добавить автотриаж новых обращений ([7fcc4c2](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/7fcc4c240a2b893b0ad1a095786b5dcc3e16195e))
+
+
+### Bug Fixes
+
+* **agent:** не менять ветку в implement-spec на раннере ([a500a4b](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/a500a4b41e77e2a512e65e9b980e2cd661aa36e8))
+
 ## [0.3.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.2.0...call-calendar-v0.3.0) (2026-12-13)
 
 
