@@ -95,6 +95,20 @@ docker run --rm -e PORT=8080 -p 8080:8080 call-calendar
 
 Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` и `pull-requests: write`. Чтобы release-PR создавался, в настройках репозитория (Settings → Actions → General → Workflow permissions) должно быть разрешено «Allow GitHub Actions to create and approve pull requests».
 
+## Агент в GitHub Actions
+
+В репозитории подключён [OpenCode](https://opencode.ai/docs/github/) через GitHub App: комментарий с командой запускает агента в Actions, а ответ появляется комментарием в issue или PR. Workflow — [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml).
+
+- **События:** `issue_comment` и `pull_request_review_comment`, только `types: [created]`. Редактирование комментария повторный запуск не вызывает.
+- **Команды:** `/oc` и `/opencode`; в workflow они заданы явно через `mentions: /opencode,/oc`. Пример: `/oc explain this issue` или `/oc запусти скилл to-spec по обсуждению этого issue`.
+- **Автор:** только `OWNER`, `MEMBER` или `COLLABORATOR`; комментарии ботов игнорируются. Команда недоверенного автора не запускает агента, поэтому fork-PR не получает секреты и ключ модели.
+- **Модель:** `opencode-go/deepseek-v4.1-flash` (OpenCode Go). Ключ хранится только в GitHub Secrets под именем `OPENCODE_API_KEY` (Settings → Secrets and variables → Actions); в репозитории и логах его нет.
+- **Назначение:** объяснить issue, собрать спецификацию и тикеты, реализовать изменения по спецификации.
+- **Результаты:** ответ комментарием в issue или PR, прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode.yml). Если агент меняет код, он работает в ветке и открывает PR.
+- **Права:** `contents: read`, `id-token: write`, `issues: write`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues.
+- **Скиллы:** `.opencode/skills/` — `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. Настройки трекера и предметной области — в `docs/agents/` и `AGENTS.md`, они попадают на раннер вместе с кодом.
+- **Ограничения:** таймаут задания 30 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
+
 ## Использование
 
 Сервис работает для одного предустановленного Владельца календаря с часовым поясом `Europe/Moscow` и фиксированным расписанием: понедельник–пятница, 10:00–18:00. Регистрации и входа нет.

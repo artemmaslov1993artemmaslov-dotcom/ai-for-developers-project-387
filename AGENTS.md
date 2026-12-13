@@ -49,3 +49,7 @@
 ### Реализация спецификации
 
 Спецификация [#9](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-386/issues/9) реализована скиллом `/implement-spec`. Интеграционные ветки, ревью-правки и merge-коммиты перечислены в `docs/agents/implement-spec.md`.
+
+### GitHub-агент
+
+Комментарий `/oc` или `/opencode` в issue или PR запускает [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml) с моделью `opencode-go/deepseek-v4.1-flash`. Ключ хранится в GitHub Secrets как `OPENCODE_API_KEY`. Скиллы для чистого раннера лежат в `.opencode/skills/`: `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. События, права и примеры команд описаны в README, раздел «Агент в GitHub Actions».
