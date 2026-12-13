@@ -1,0 +1,45 @@
+name: opencode-triage
+
+on:
+  issues:
+    types: [opened]
+
+concurrency:
+  group: opencode-triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: |
+      github.event.issue.user.type != 'Bot' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) &&
+      !contains(github.event.issue.labels.*.name, 'ready-for-agent')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Run OpenCode triage
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: opencode-go/deepseek-v4.1-flash
+          prompt: |
+            Разбери новое обращение в этом issue по скиллу triage.
+            Сначала прочитай GLOSSARY.md, docs/agents/ и AGENTS.md, затем проверь,
+            что уже умеет приложение. Не меняй код, не создавай спецификацию и тикеты.
+            Оставь в issue короткий разбор: категория, что уже есть в приложении и каких
+            условий не хватает. Если данных мало, задай конкретные вопросы и поставь
+            метку needs-info. Если данных достаточно, предложи следующий шаг и поставь
+            метку needs-triage или ready-for-human. Тикеты с меткой ready-for-agent
+            не разбирай: они уже подготовлены к реализации.

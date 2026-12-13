@@ -109,6 +109,18 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 - **Скиллы:** `.opencode/skills/` — `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. Настройки трекера и предметной области — в `docs/agents/` и `AGENTS.md`, они попадают на раннер вместе с кодом.
 - **Ограничения:** таймаут задания 30 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
 
+### Автотриаж новых обращений
+
+Новые issues разбирает отдельный workflow [`.github/workflows/opencode-triage.yml`](.github/workflows/opencode-triage.yml):
+
+- **Событие:** `issues`, только `types: [opened]`; повторно на редактирование или комментарии не запускается.
+- **Автор:** только `OWNER`, `MEMBER` или `COLLABORATOR`; боты игнорируются.
+- **Пропуск готовых тикетов:** issues с меткой `ready-for-agent` не разбираются — их уже подготовил `to-tickets`.
+- **Задание:** `prompt` просит triage-скилл прочитать `GLOSSARY.md`, `docs/agents/` и `AGENTS.md`, проверить, что уже умеет приложение, не менять код и не создавать спецификацию или тикеты. Если данных мало — задать вопросы и поставить `needs-info`; иначе предложить следующий шаг и поставить `needs-triage` или `ready-for-human`.
+- **Права и модель:** `contents: read`, `id-token: write`, `issues: write`, `GH_TOKEN` для `gh`, модель `opencode-go/deepseek-v4.1-flash`, ключ `OPENCODE_API_KEY`.
+- **Ограничения:** таймаут 15 минут, `concurrency` по номеру issue.
+- **Результат:** комментарий-разбор и метка в новом issue; прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode-triage.yml).
+
 ## Использование
 
 Сервис работает для одного предустановленного Владельца календаря с часовым поясом `Europe/Moscow` и фиксированным расписанием: понедельник–пятница, 10:00–18:00. Регистрации и входа нет.
