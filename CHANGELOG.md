@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.2.0...call-calendar-v0.3.0) (2026-12-13)
+
+
+### Features
+
+* **agent:** подключить OpenCode к GitHub Actions ([c311d93](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/c311d930d85cd710b07710ffb7f1031ba75c4369))
+
 ## [0.2.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-386/compare/call-calendar-v0.1.0...call-calendar-v0.2.0) (2026-12-12)
 
 
