@@ -105,9 +105,9 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 - **Модель:** `opencode-go/deepseek-v4.1-flash` (OpenCode Go). Ключ хранится только в GitHub Secrets под именем `OPENCODE_API_KEY` (Settings → Secrets and variables → Actions); в репозитории и логах его нет.
 - **Назначение:** объяснить issue, собрать спецификацию и тикеты, реализовать изменения по спецификации.
 - **Результаты:** ответ комментарием в issue или PR, прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode.yml). Если агент меняет код, он работает в ветке и открывает PR.
-- **Права:** `contents: read`, `id-token: write`, `issues: write`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues.
+- **Права:** `contents: read`, `id-token: write`, `issues: write`, `actions: read`, `pull-requests: read`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues.
 - **Скиллы:** `.opencode/skills/` — `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. Настройки трекера и предметной области — в `docs/agents/` и `AGENTS.md`, они попадают на раннер вместе с кодом.
-- **Ограничения:** таймаут задания 30 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
+- **Ограничения:** таймаут задания 60 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
 
 ### Автотриаж новых обращений
 
@@ -120,6 +120,43 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 - **Права и модель:** `contents: read`, `id-token: write`, `issues: write`, `GH_TOKEN` для `gh`, модель `opencode-go/deepseek-v4.1-flash`, ключ `OPENCODE_API_KEY`.
 - **Ограничения:** таймаут 15 минут, `concurrency` по номеру issue.
 - **Результат:** комментарий-разбор и метка в новом issue; прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode-triage.yml).
+
+### Авторевью pull request
+
+Каждый PR проверяет отдельный workflow [`.github/workflows/opencode-review.yml`](.github/workflows/opencode-review.yml):
+
+- **Событие:** `pull_request` для `opened`, `synchronize`, `reopened`, `ready_for_review`; черновики пропускаются.
+- **Автор и ветка:** только ветки этого репозитория. Доверенные авторы и боты этого репозитория допускаются, чтобы ревью получал PR от `implement-spec`; PR из fork не запускаются и не получают секрет модели. `pull_request_target` не используется.
+- **Как работает:** workflow ставит OpenCode CLI, собирает `REVIEW.md`, diff PR, спецификацию #6, обращение #3 с подтверждением, тикеты #8–#11 и результаты CI в `.review/`, затем запускает обычный `opencode run` с read-only агентом [`.opencode/agents/reviewer.md`](.opencode/agents/reviewer.md). Агент не правит код и не меняет PR.
+- **Публикация:** отдельный шаг публикует текст ревью командой `gh pr comment`; результат — общий комментарий в обсуждении PR.
+- **Права:** `contents: read`, `issues: read`, `actions: read`, `checks: read`, `statuses: read`, `pull-requests: write`. OIDC не используется.
+- **Ограничения:** таймаут 20 минут, `concurrency` отменяет устаревшее ревью того же PR.
+- **Критерии:** [`REVIEW.md`](REVIEW.md) — занятый слот, пересечения, соседний интервал, окно 14 дней, `Europe/Moscow`, валидация темы и отсутствие частичной записи.
+
+### Лимит запусков агента на PR
+
+Интерактивный workflow [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml) до вызова модели проверяет бюджет: не более 3 запусков на один PR.
+
+- Счётчик берётся из истории Actions по `run_attempt`, а не из комментариев PR; комментарий служит только отчётом.
+- Считаются допущенные запросы человека, включая повторные запуски, отмены и таймауты; пропущенные запуски ботов не считаются.
+- После исчерпания публикуется `limit_exhausted` с последним SHA и ссылкой на лог, модель не вызывается. Решение о следующем шаге принимает человек.
+- Скрипт проверки — [`.github/scripts/check-agent-budget.sh`](.github/scripts/check-agent-budget.sh). Авторевью в этот бюджет не входит.
+
+### Проверка версии PR
+
+В [`.github/workflows/check.yml`](.github/workflows/check.yml) есть задание `verify-pr`:
+
+- checkout точного `github.event.pull_request.head.sha`, а не временного merge-коммита;
+- `git rev-parse HEAD` пишется в `pr-head-sha.txt` и сверяется с head SHA;
+- Playwright E2E запускается с `--trace on`;
+- артефакт `pr-verify-<sha>` содержит `pr-head-sha.txt`, `playwright-report/` и `test-results/`;
+- секрет модели в это задание не передаётся.
+
+Перед мержем человек открывает артефакт, сверяет SHA с текущим head PR и проходит основной и соседний сценарии из спецификации.
+
+### Шаблон pull request
+
+[`.github/pull_request_template.md`](.github/pull_request_template.md) требует заполнить: что сделано, связанные issue и ссылку на согласование, `Closes`, проверки с прогонами и SHA, риск, откат и влияние на данные. Агент заполняет шаблон в PR реализации.
 
 ## Использование
 

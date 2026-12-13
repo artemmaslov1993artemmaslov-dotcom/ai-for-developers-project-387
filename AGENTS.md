@@ -55,3 +55,12 @@
 Комментарий `/oc` или `/opencode` в issue или PR запускает [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml) с моделью `opencode-go/deepseek-v4.1-flash`. Ключ хранится в GitHub Secrets как `OPENCODE_API_KEY`. Скиллы для чистого раннера лежат в `.opencode/skills/`: `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. События, права и примеры команд описаны в README, раздел «Агент в GitHub Actions».
 
 Новые обращения автоматически разбирает [`.github/workflows/opencode-triage.yml`](.github/workflows/opencode-triage.yml) на событие `issues: [opened]`. Он запускается только для доверенных авторов, пропускает issues с меткой `ready-for-agent` и оставляет разбор с меткой `needs-info`, `needs-triage` или `ready-for-human`. Канонические метки перечислены в `docs/agents/triage-labels.md`.
+
+### Ревью pull request
+
+- Каждый PR проверяет [`.github/workflows/opencode-review.yml`](.github/workflows/opencode-review.yml): независимый read-only ревьюер читает `REVIEW.md`, diff, спецификацию, тикеты, подтверждение и результаты CI, затем публикует общий комментарий. Ревью не правит код.
+- Шаблон PR — [`.github/pull_request_template.md`](.github/pull_request_template.md): проверки, риск, откат, связанные issue и `Closes`.
+- Интерактивный агент ограничен 3 запусками на PR; проверка идёт до вызова модели, причина `limit_exhausted` публикуется с SHA и ссылкой на лог.
+- [`REVIEW.md`](REVIEW.md) содержит критерии календаря для ревьюера.
+- Задание `verify-pr` в [`check.yml`](.github/workflows/check.yml) проверяет точный head SHA PR и сохраняет Playwright trace в артефакт.
+- Коммиты агента — Conventional Commits; после мержа release-please собирает release-PR.

@@ -1,0 +1,79 @@
+name: opencode-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: opencode-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: |
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) ||
+       github.event.pull_request.user.type == 'Bot')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+      checks: read
+      statuses: read
+      pull-requests: write
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install OpenCode CLI
+        run: |
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+
+      - name: Prepare review context
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -p .review
+          git rev-parse HEAD > .review/head-sha.txt
+          gh pr view "$PR_NUMBER" --json number,title,body,headRefOid,baseRefName,headRefName,author,url > .review/pr.json
+          gh pr diff "$PR_NUMBER" > .review/pr.diff
+          gh pr checks "$PR_NUMBER" > .review/checks.txt 2>&1 || true
+          gh issue view 3 --json number,title,body,comments > .review/issue-3.json
+          gh issue view 6 --json number,title,body,comments > .review/spec-6.json
+          for n in 8 9 10 11; do
+            gh issue view "$n" --json number,title,body,labels > ".review/ticket-$n.json"
+          done
+
+      - name: Run independent review
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          NO_COLOR: 1
+        run: |
+          "$HOME/.opencode/bin/opencode" run \
+            --standalone \
+            --agent reviewer \
+            --model opencode-go/deepseek-v4.1-flash \
+            --auto \
+            "$(cat .github/review-prompt.md)" > .review/review.md
+
+      - name: Publish review
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -s .review/review.md ]; then
+            gh pr comment "$PR_NUMBER" --body-file .review/review.md
+          else
+            gh pr comment "$PR_NUMBER" --body "Авторевью не дало текста. Проверьте лог: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi
