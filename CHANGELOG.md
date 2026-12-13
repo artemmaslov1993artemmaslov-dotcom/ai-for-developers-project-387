@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.4.0...call-calendar-v0.5.0) (2026-12-13)
+
+
+### Features
+
+* **calendar:** тема разговора в бронировании ([#8](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/issues/8), [#9](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/issues/9), [#10](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/issues/10), [#11](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/issues/11)) ([d685ce6](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/d685ce6cc3dadc2356e7ae6498c280814b4b0897))
+
+
+### Bug Fixes
+
+* **agent:** разрешить отчёт о лимите в PR ([227598b](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/227598b9c94dacb777691b210dcc4b6fefba88a9))
+
 ## [0.4.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.3.0...call-calendar-v0.4.0) (2026-12-13)
 
 
