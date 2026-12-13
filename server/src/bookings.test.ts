@@ -146,15 +146,22 @@ describe('booking creation HTTP API', () => {
   it('stores a blank topic as absent', async () => {
     await testApp.createEventType('team-call', 30)
 
-    const { response, body } = await postBooking(validBooking({ guestTopic: '   ' }))
+    const blank = await postBooking(validBooking({ guestTopic: '   ' }))
 
-    expect(response.status).toBe(201)
-    expect(body).not.toHaveProperty('guestTopic')
+    expect(blank.response.status).toBe(201)
+    expect(blank.body).not.toHaveProperty('guestTopic')
+
+    const empty = await postBooking(
+      validBooking({ guestTopic: '', startAt: '2026-06-01T07:30:00.000Z' }),
+    )
+
+    expect(empty.response.status).toBe(201)
+    expect(empty.body).not.toHaveProperty('guestTopic')
 
     const stored = await pool.query<{ guest_topic: string | null }>(
-      'SELECT guest_topic FROM bookings',
+      'SELECT guest_topic FROM bookings ORDER BY start_at',
     )
-    expect(stored.rows).toEqual([{ guest_topic: null }])
+    expect(stored.rows).toEqual([{ guest_topic: null }, { guest_topic: null }])
   })
 
   it('accepts a 200-character topic and rejects a 201-character one', async () => {
