@@ -105,7 +105,7 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 - **Модель:** `opencode-go/deepseek-v4.1-flash` (OpenCode Go). Ключ хранится только в GitHub Secrets под именем `OPENCODE_API_KEY` (Settings → Secrets and variables → Actions); в репозитории и логах его нет.
 - **Назначение:** объяснить issue, собрать спецификацию и тикеты, реализовать изменения по спецификации.
 - **Результаты:** ответ комментарием в issue или PR, прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode.yml). Если агент меняет код, он работает в ветке и открывает PR.
-- **Права:** `contents: read`, `id-token: write`, `issues: write`, `actions: read`, `pull-requests: read`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues.
+- **Права:** `contents: read`, `id-token: write`, `issues: write`, `actions: read`, `pull-requests: write`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues и позволяет опубликовать отчёт `limit_exhausted` в PR.
 - **Скиллы:** `.opencode/skills/` — `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. Настройки трекера и предметной области — в `docs/agents/` и `AGENTS.md`, они попадают на раннер вместе с кодом.
 - **Ограничения:** таймаут задания 60 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
 
