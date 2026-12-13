@@ -171,6 +171,22 @@ describe('booking creation HTTP API', () => {
     expect(rejected.body.error.fields).toEqual({ guestTopic: expect.any(String) })
   })
 
+  it('counts the topic length in code points for emoji', async () => {
+    await testApp.createEventType('team-call', 30)
+
+    const accepted = await postBooking(validBooking({ guestTopic: '😀'.repeat(200) }))
+
+    expect(accepted.response.status).toBe(201)
+    expect(accepted.body.guestTopic).toBe('😀'.repeat(200))
+
+    const rejected = await postBooking(
+      validBooking({ guestTopic: '😀'.repeat(201), guestEmail: 'boris@example.com' }),
+    )
+
+    expect(rejected.response.status).toBe(400)
+    expect(rejected.body.error.fields).toEqual({ guestTopic: expect.any(String) })
+  })
+
   it('keeps the topic and comment limits independent', async () => {
     await testApp.createEventType('team-call', 30)
 

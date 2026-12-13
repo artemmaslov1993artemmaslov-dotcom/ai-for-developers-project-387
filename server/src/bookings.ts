@@ -92,7 +92,7 @@ function validateBooking(body: unknown): ValidationResult {
 
   if (
     guestTopic !== undefined &&
-    (typeof guestTopic !== 'string' || guestTopic.trim().length > 200)
+    (typeof guestTopic !== 'string' || Array.from(guestTopic.trim()).length > 200)
   ) {
     fields.guestTopic = 'Тема должна содержать не более 200 символов.'
   }

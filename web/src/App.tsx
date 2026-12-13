@@ -89,7 +89,7 @@ function validateGuestForm(name: string, email: string, comment: string, topic: 
   if (comment.trim().length > 1000) {
     errors.guestComment = 'Комментарий должен содержать не более 1000 символов.'
   }
-  if (topic.trim().length > 200) {
+  if (Array.from(topic.trim()).length > 200) {
     errors.guestTopic = 'Тема должна содержать не более 200 символов.'
   }
 

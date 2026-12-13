@@ -1065,6 +1065,59 @@ describe('guest booking', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('counts the topic length in code points for emoji', async () => {
+    const topic = '😀'.repeat(200)
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request
+      const path = new URL(request.url).pathname
+      if (path === '/api/event-types/team-call/availability') {
+        return jsonResponse(200, availabilityWithSlot())
+      }
+      if (path === '/api/bookings' && request.method === 'POST') {
+        const body = (await request.clone().json()) as { guestTopic?: string }
+        return jsonResponse(201, bookingBody({ guestTopic: body.guestTopic }))
+      }
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: 'Ошибка.' } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderApp('/events/team-call')
+
+    await chooseFirstSlot(user)
+    await user.type(screen.getByLabelText(/^Имя/), 'Анна')
+    await user.type(screen.getByLabelText(/^Email/), 'anna@example.com')
+    await user.type(screen.getByLabelText(/^Тема/), topic)
+    await user.click(screen.getByRole('button', { name: 'Подтвердить бронирование' }))
+
+    const bookingCall = fetchMock.mock.calls.find(
+      ([input]) => new URL((input as Request).url).pathname === '/api/bookings',
+    )
+    expect(bookingCall).toBeTruthy()
+    expect((await (bookingCall![0] as Request).json()).guestTopic).toBe(topic)
+  })
+
+  it('rejects a topic of 201 emoji as too long', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const path = new URL((input as Request).url).pathname
+      if (path === '/api/event-types/team-call/availability') {
+        return jsonResponse(200, availabilityWithSlot())
+      }
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: 'Ошибка.' } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderApp('/events/team-call')
+
+    await chooseFirstSlot(user)
+    await user.type(screen.getByLabelText(/^Имя/), 'Анна')
+    await user.type(screen.getByLabelText(/^Email/), 'anna@example.com')
+    await user.type(screen.getByLabelText(/^Тема/), '😀'.repeat(201))
+    await user.click(screen.getByRole('button', { name: 'Подтвердить бронирование' }))
+
+    expect(await screen.findByText('Тема должна содержать не более 200 символов.')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('starts the scenario over with refreshed availability', async () => {
     let availabilityCalls = 0
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
