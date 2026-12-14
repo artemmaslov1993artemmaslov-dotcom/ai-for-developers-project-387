@@ -26,3 +26,6 @@ test-results/
 
 # Auto-review context generated in CI
 .review/
+
+# Scheduled audit reports generated in CI
+audit/

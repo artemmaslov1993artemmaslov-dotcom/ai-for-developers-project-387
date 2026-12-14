@@ -64,3 +64,7 @@
 - [`REVIEW.md`](REVIEW.md) содержит критерии календаря для ревьюера.
 - Задание `verify-pr` в [`check.yml`](.github/workflows/check.yml) проверяет точный head SHA PR и сохраняет Playwright trace в артефакт.
 - Коммиты агента — Conventional Commits; после мержа release-please собирает release-PR.
+
+### Аудит по расписанию
+
+[`.github/workflows/opencode-audit.yml`](.github/workflows/opencode-audit.yml) запускается по `schedule` и `workflow_dispatch`. Read-only агент [`auditor`](.opencode/agents/auditor.md) читает отчёт Lighthouse или учебный отчёт, ищет дубль по `AUDIT-FINDING` и создаёт issue только при новой находке. Отчёты лежат в игнорируемом `audit/`, артефакт — `audit-<run_id>`. Учебные находки помечаются `audit-demo`, реальные — `audit`; обе остаются входящими с `needs-triage`.

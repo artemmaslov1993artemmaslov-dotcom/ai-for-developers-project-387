@@ -1,0 +1,120 @@
+name: opencode-audit
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+      timezone: Europe/Moscow
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Источник отчёта'
+        type: choice
+        options: [training, real]
+        default: training
+
+concurrency:
+  group: opencode-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      AUDIT_MODE: ${{ github.event.inputs.mode || 'real' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install OpenCode CLI
+        run: |
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+
+      - name: Prepare audit report
+        run: |
+          mkdir -p audit
+          if [ -z "$APP_URL" ]; then
+            echo "APP_URL is not set in repository variables" >&2
+            exit 1
+          fi
+
+          cat > audit/context.json <<EOF
+          {
+            "mode": "${AUDIT_MODE}",
+            "app_url": "${APP_URL}",
+            "run_url": "${RUN_URL}",
+            "repository": "${GITHUB_REPOSITORY}",
+            "sha": "${GITHUB_SHA}"
+          }
+          EOF
+
+          if [ "$AUDIT_MODE" = "training" ]; then
+            cat > audit/lighthouse.json <<EOF
+          {
+            "training": true,
+            "app_url": "${APP_URL}",
+            "finding_id": "training-missing-meta-description",
+            "title": "У главной страницы нет meta description",
+            "problem": "В учебном отчёте у главной страницы отсутствует meta description. Это учебная находка, а не подтверждённый дефект приложения.",
+            "action": "Добавить meta description на главную страницу и проверить его в собранной версии.",
+            "evidence": {
+              "audit": "meta-description",
+              "score": 0
+            }
+          }
+          EOF
+          else
+            curl -fsS --retry 5 --retry-delay 5 "$APP_URL/api/health" >/dev/null
+            npx --yes lighthouse "$APP_URL" \
+              --output=json \
+              --output-path=audit/lighthouse.json \
+              --chrome-flags="--headless --no-sandbox" \
+              --quiet
+          fi
+
+      - name: Run audit agent
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NO_COLOR: 1
+        run: |
+          "$HOME/.opencode/bin/opencode" run \
+            --standalone \
+            --agent auditor \
+            --model opencode-go/deepseek-v4.1-flash \
+            --auto \
+            "$(cat .github/audit-prompt.md)" | tee audit/agent-output.md
+
+      - name: Upload audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ github.run_id }}
+          path: audit/
+          if-no-files-found: warn
+
+      - name: Publish audit summary
+        if: always()
+        run: |
+          {
+            echo "## OpenCode audit"
+            echo "- Режим: ${AUDIT_MODE}"
+            echo "- Приложение: ${APP_URL}"
+            echo "- Прогон: ${RUN_URL}"
+            echo
+            if [ -s audit/agent-output.md ]; then
+              cat audit/agent-output.md
+            else
+              echo "Агент не дал вывода. Смотрите лог прогона."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
