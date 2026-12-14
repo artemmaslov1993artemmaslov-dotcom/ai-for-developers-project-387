@@ -28,6 +28,6 @@ fi
 head_sha=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
 run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
-gh pr comment "$pr" --body "limit_exhausted: исчерпан лимит ${limit} запусков агента на этот PR. Причина: limit_exhausted. SHA: ${head_sha}. Ссылка на лог: ${run_url}. Нужен человек: автоматический цикл остановлен."
 set_output "reason=limit_exhausted"
+gh pr comment "$pr" --body "limit_exhausted: исчерпан лимит ${limit} запусков агента на этот PR. Причина: limit_exhausted. SHA: ${head_sha}. Ссылка на лог: ${run_url}. Нужен человек: автоматический цикл остановлен."
 exit 1

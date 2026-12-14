@@ -25,7 +25,7 @@ elif [ "$agent_outcome" = "failure" ]; then
     reason="infra"
   else
     elapsed=$(( $(date +%s) - started ))
-    if [ "$elapsed" -ge $(( timeout_minutes * 60 - 60 )) ]; then
+    if [ "$elapsed" -ge $(( timeout_minutes * 60 )) ]; then
       reason="timeout"
     else
       reason="agent_failed"

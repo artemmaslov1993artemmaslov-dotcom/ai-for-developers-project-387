@@ -72,4 +72,14 @@ jobs:
           AGENT_TIMEOUT_MINUTES: 50
           EVENT_SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: bash .github/scripts/publish-agent-failure.sh
+        run: |
+          if [ -f .github/scripts/publish-agent-failure.sh ]; then
+            exec bash .github/scripts/publish-agent-failure.sh
+          fi
+          reason="infra"
+          body="Агент остановлен. Причина: ${reason} — сбой инфраструктуры до запуска агента (не удалось получить репозиторий). SHA: ${EVENT_SHA:-${GITHUB_SHA:-unknown}}. Ссылка на лог: ${RUN_URL}. Автоматический цикл остановлен, нужен человек."
+          if [ "$IS_PR" = "true" ]; then
+            gh pr comment "$ISSUE_NUMBER" --body "$body"
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "$body"
+          fi
