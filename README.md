@@ -101,13 +101,14 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 
 - **События:** `issue_comment` и `pull_request_review_comment`, только `types: [created]`. Редактирование комментария повторный запуск не вызывает.
 - **Команды:** `/oc` и `/opencode`; в workflow они заданы явно через `mentions: /opencode,/oc`. Пример: `/oc explain this issue` или `/oc запусти скилл to-spec по обсуждению этого issue`.
+- **Публикация сессий:** сессии агента не публикуются через `share`: в `opencode.yml` и `opencode-triage.yml` явно задано `share: false`, ссылка на сессию `opencode.ai` в комментариях не появляется. Авторевью и аудит запускаются через `opencode run` без публикации share. Решение принято, потому что в сессию может попасть контекст задачи.
 - **Автор:** только `OWNER`, `MEMBER` или `COLLABORATOR`; комментарии ботов игнорируются. Команда недоверенного автора не запускает агента, поэтому fork-PR не получает секреты и ключ модели.
 - **Модель:** `opencode-go/deepseek-v4.1-flash` (OpenCode Go). Ключ хранится только в GitHub Secrets под именем `OPENCODE_API_KEY` (Settings → Secrets and variables → Actions); в репозитории и логах его нет.
 - **Назначение:** объяснить issue, собрать спецификацию и тикеты, реализовать изменения по спецификации.
 - **Результаты:** ответ комментарием в issue или PR, прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode.yml). Если агент меняет код, он работает в ветке и открывает PR.
-- **Права:** `contents: read`, `id-token: write`, `issues: write`, `actions: read`, `pull-requests: write`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues и позволяет опубликовать отчёт `limit_exhausted` в PR.
+- **Права:** `contents: read`, `id-token: write`, `issues: write`, `actions: read`, `pull-requests: write`; checkout с `persist-credentials: false`. Переменная `GH_TOKEN` даёт скиллам `gh` доступ к GitHub Issues и позволяет опубликовать отчёты `limit_exhausted` и причину отказа агента в PR.
 - **Скиллы:** `.opencode/skills/` — `to-spec`, `to-tickets`, `implement-spec`, `tdd`, `code-review`, `codebase-design`. Настройки трекера и предметной области — в `docs/agents/` и `AGENTS.md`, они попадают на раннер вместе с кодом.
-- **Ограничения:** таймаут задания 60 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
+- **Ограничения:** шаг `Run OpenCode` ограничен 50 минутами при таймауте задания 60 минут, параллельные запуски по одному issue/PR ограничены `concurrency`, доступ к каталогам вне репозитория запрещён (`external_directory: deny` в `opencode.json`).
 
 ### Автотриаж новых обращений
 
@@ -117,7 +118,7 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 - **Автор:** только `OWNER`, `MEMBER` или `COLLABORATOR`; боты игнорируются.
 - **Пропуск готовых тикетов:** issues с меткой `ready-for-agent` не разбираются — их уже подготовил `to-tickets`.
 - **Задание:** `prompt` просит triage-скилл прочитать `GLOSSARY.md`, `docs/agents/` и `AGENTS.md`, проверить, что уже умеет приложение, не менять код и не создавать спецификацию или тикеты. Если данных мало — задать вопросы и поставить `needs-info`; иначе предложить следующий шаг и поставить `needs-triage` или `ready-for-human`.
-- **Права и модель:** `contents: read`, `id-token: write`, `issues: write`, `GH_TOKEN` для `gh`, модель `opencode-go/deepseek-v4.1-flash`, ключ `OPENCODE_API_KEY`.
+- **Права и модель:** `contents: read`, `id-token: write`, `issues: write`, `GH_TOKEN` для `gh`, модель `opencode-go/deepseek-v4.1-flash`, ключ `OPENCODE_API_KEY`; сессии не публикуются (`share: false`).
 - **Ограничения:** таймаут 15 минут, `concurrency` по номеру issue.
 - **Результат:** комментарий-разбор и метка в новом issue; прогон — в [Actions](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/actions/workflows/opencode-triage.yml).
 
@@ -137,10 +138,21 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 
 Интерактивный workflow [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml) до вызова модели проверяет бюджет: не более 3 запусков на один PR.
 
-- Счётчик берётся из истории Actions по `run_attempt`, а не из комментариев PR; комментарий служит только отчётом.
+- Счётчик читается из всей истории Actions по `opencode.yml` с пагинацией, а не из комментариев PR; комментарий служит только отчётом.
+- Учитывается `run_attempt`: повторный запуск через Re-run тоже расходует попытку. Для текущего запуска в расчёт идут его прошлые попытки (`run_attempt - 1`), поэтому повтор ранее допущенного запуска после трёх команд останавливается.
 - Считаются допущенные запросы человека, включая повторные запуски, отмены и таймауты; пропущенные запуски ботов не считаются.
-- После исчерпания публикуется `limit_exhausted` с последним SHA и ссылкой на лог, модель не вызывается. Решение о следующем шаге принимает человек.
+- После исчерпания публикуется `limit_exhausted` с причиной, последним SHA и ссылкой на лог, модель не вызывается. Решение о следующем шаге принимает человек.
 - Скрипт проверки — [`.github/scripts/check-agent-budget.sh`](.github/scripts/check-agent-budget.sh). Авторевью в этот бюджет не входит.
+
+### Публикация причин отказа агента
+
+Если шаг агента или подготовка к нему завершились ошибкой, отдельный шаг `Publish agent failure` в `opencode.yml` без вызова модели публикует комментарий с причиной, SHA и ссылкой на лог:
+
+- `timeout` — шаг `Run OpenCode` остановлен по таймауту 50 минут;
+- `infra` — сбой до запуска агента или при подготовке запуска (checkout, проверка бюджета, ошибка API);
+- `agent_failed` — шаг `Run OpenCode` завершился с ошибкой без таймаута.
+
+Для публикации оставлено время: шаг агента 50 минут, шаг публикации 5 минут при таймауте задания 60 минут. `limit_exhausted` публикует шаг бюджета, шаг публикации его не дублирует. Скрипт — [`.github/scripts/publish-agent-failure.sh`](.github/scripts/publish-agent-failure.sh).
 
 ### Проверка версии PR
 
@@ -153,6 +165,10 @@ Workflow запрашивает у `GITHUB_TOKEN` права `contents: write` �
 - секрет модели в это задание не передаётся.
 
 Перед мержем человек открывает артефакт, сверяет SHA с текущим head PR и проходит основной и соседний сценарии из спецификации.
+
+### Защита main
+
+Ветка `main` защищена правилами репозитория: слияние только через pull request и только после успешных обязательных проверок `check` и `verify-pr` из [`check.yml`](.github/workflows/check.yml), обход правил администратором отключён. Репозиторий публичный, поэтому защита доступна на бесплатном тарифе GitHub; ограничение тарифа не применялось. До успешного CI слияние недоступно (кнопка Merge неактивна, `gh pr merge` отклоняется).
 
 ### Шаблон pull request
 

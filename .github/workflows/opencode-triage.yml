@@ -34,6 +34,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           model: opencode-go/deepseek-v4.1-flash
+          share: false
           prompt: |
             Разбери новое обращение в этом issue по скиллу triage.
             Сначала прочитай GLOSSARY.md, docs/agents/ и AGENTS.md, затем проверь,

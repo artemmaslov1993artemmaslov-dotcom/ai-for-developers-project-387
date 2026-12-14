@@ -27,12 +27,14 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout repository
+        id: checkout
         uses: actions/checkout@v6
         with:
           fetch-depth: 1
           persist-credentials: false
 
       - name: Check agent run budget
+        id: budget
         if: github.event.issue.pull_request || github.event_name == 'pull_request_review_comment'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,11 +42,34 @@ jobs:
           RUN_TITLE: "opencode #${{ github.event.issue.number || github.event.pull_request.number }}"
         run: bash .github/scripts/check-agent-budget.sh
 
+      - name: Record agent start
+        id: agent_start
+        run: echo "AGENT_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Run OpenCode
+        id: agent
         uses: anomalyco/opencode/github@latest
+        timeout-minutes: 50
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           model: opencode-go/deepseek-v4.1-flash
           mentions: /opencode,/oc
+          share: false
+
+      - name: Publish agent failure
+        if: failure()
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          IS_PR: ${{ (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null) && 'true' || 'false' }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          BUDGET_OUTCOME: ${{ steps.budget.outcome }}
+          BUDGET_REASON: ${{ steps.budget.outputs.reason }}
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
+          AGENT_TIMEOUT_MINUTES: 50
+          EVENT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/publish-agent-failure.sh
