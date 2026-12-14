@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.5.0...call-calendar-v0.6.0) (2026-12-14)
+
+
+### Features
+
+* **audit:** добавить аудит по расписанию ([c92846e](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/c92846ea3da99926af7d99ceb898ef6bf103117f))
+
+
+### Bug Fixes
+
+* **agent:** исправить классификацию и публикацию при сбое checkout ([203c47c](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/203c47c1d470da3cda72638689c34f73e5281d12))
+* **agent:** уточнить SHA и повтор публикации лимита ([0ef0e3d](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/0ef0e3d9b232121b90ea5792485b5f05068875bd))
+* **agent:** учитывать повторы бюджета и публиковать причины отказа ([47df071](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/47df07173ef609224d046bd5d5c5148540acf434))
+* **agent:** учитывать повторы бюджета и публиковать причины отказа ([d095c3d](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/d095c3d9f0957c05c777f6ef9111a38ffe23765b))
+* **audit:** писать тело issue в UTF-8 ([e0bad1f](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/commit/e0bad1f75da81c73310a04612564bc73362077af))
+
 ## [0.5.0](https://github.com/artemmaslov1993artemmaslov-dotcom/ai-for-developers-project-387/compare/call-calendar-v0.4.0...call-calendar-v0.5.0) (2026-12-13)
 
 
