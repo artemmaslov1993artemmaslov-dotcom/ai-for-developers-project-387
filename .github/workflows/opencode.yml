@@ -68,8 +68,10 @@ jobs:
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
           BUDGET_OUTCOME: ${{ steps.budget.outcome }}
           BUDGET_REASON: ${{ steps.budget.outputs.reason }}
+          BUDGET_PUBLISHED: ${{ steps.budget.outputs.published }}
           AGENT_OUTCOME: ${{ steps.agent.outcome }}
           AGENT_TIMEOUT_MINUTES: 50
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -77,9 +79,17 @@ jobs:
             exec bash .github/scripts/publish-agent-failure.sh
           fi
           reason="infra"
-          body="Агент остановлен. Причина: ${reason} — сбой инфраструктуры до запуска агента (не удалось получить репозиторий). SHA: ${EVENT_SHA:-${GITHUB_SHA:-unknown}}. Ссылка на лог: ${RUN_URL}. Автоматический цикл остановлен, нужен человек."
+          sha="${EVENT_SHA:-${GITHUB_SHA:-unknown}}"
           if [ "$IS_PR" = "true" ]; then
-            gh pr comment "$ISSUE_NUMBER" --body "$body"
+            sha="${PR_HEAD_SHA:-}"
+            if [ -z "$sha" ]; then
+              sha=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${ISSUE_NUMBER}" --jq .head.sha 2>/dev/null || true)
+            fi
+            [ -n "$sha" ] || sha="${EVENT_SHA:-${GITHUB_SHA:-unknown}}"
+          fi
+          body="Агент остановлен. Причина: ${reason} — сбой инфраструктуры до запуска агента (не удалось получить репозиторий). SHA: ${sha}. Ссылка на лог: ${RUN_URL}. Автоматический цикл остановлен, нужен человек."
+          if [ "$IS_PR" = "true" ]; then
+            gh pr comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
           else
-            gh issue comment "$ISSUE_NUMBER" --body "$body"
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
           fi
