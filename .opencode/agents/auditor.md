@@ -5,6 +5,9 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
+  - action: edit
+    resource: "audit/*"
+    effect: allow
   - action: webfetch
     resource: "*"
     effect: deny

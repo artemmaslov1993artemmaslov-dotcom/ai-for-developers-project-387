@@ -27,6 +27,8 @@ jobs:
       APP_URL: ${{ vars.APP_URL }}
       AUDIT_MODE: ${{ github.event.inputs.mode || 'real' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
